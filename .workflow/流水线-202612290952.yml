@@ -28,7 +28,7 @@ stages:
         mavenVersion: 3.6.3
         commands:
           - cd ./fullstack-demo/backend
-          - ./mvnw -B clean package -Dmaven.test.skip=true
+          - sh ./mvnw -B clean package -Dmaven.test.skip=true
         artifacts:
           - name: BACKEND_ARTIFACT
             path:
