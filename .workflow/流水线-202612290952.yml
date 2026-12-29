@@ -1,5 +1,5 @@
 # Gitee Go 流水线：全栈 Demo 并行构建（CI 第 1 步）
-# 版本基线
+# 版本基线：JDK 17 / Maven 3.8.8 / Node 20.20.2 / pnpm 10.13.1
 # 触发：调试阶段暂不自动触发，仅支持手动执行；恢复定时后取消下方 triggers 注释
 # 产物：后端 jar 与前端 dist 上传至 Gitee 默认制品库 default
 version: '1.0'

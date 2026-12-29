@@ -17,7 +17,7 @@
 - pnpm 10.13.1
 - 现代 CSS
 
-# 版本基线
+### 版本基线
 - JDK 17 / Maven 3.8.8（通过项目自带的 `mvnw` wrapper 锁定）
 - Node.js 20.20.2 / pnpm 10.13.1（`package.json` 中 `engines.node=20.x`、`packageManager=pnpm@10.13.1`）
 
