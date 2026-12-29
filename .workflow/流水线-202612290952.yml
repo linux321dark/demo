@@ -78,7 +78,7 @@ stages:
   trigger: auto
   executor: []
   steps:
-  - step: ut@maven
+  - step: build@maven
     name: test_backend
     displayName: 后端 Maven 单测
     jdkVersion: "17"
@@ -86,11 +86,6 @@ stages:
     commands:
     - cd ./fullstack-demo/backend
     - sh ./mvnw -B test
-    - "# 固定报告插件版本并输出到 target/site/surefire-report.html（经典格式，供流水线解析）"
-    - sh ./mvnw -B org.apache.maven.plugins:maven-surefire-report-plugin:2.22.2:report-only -DoutputDirectory=./target/site -DoutputName=surefire-report
-    report:
-      path: ./fullstack-demo/backend/target/site
-      index: surefire-report.html
     caches:
     - "~/.m2"
     notify: []
