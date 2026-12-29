@@ -4,7 +4,7 @@ displayName: 全栈 Demo - 构建与发布
 stages:
 - name: 并行构建
   displayName: 并行构建
-  strategy: naturally
+  strategy: fast
   trigger: auto
   executor: []
   steps:
@@ -19,7 +19,7 @@ stages:
     artifacts:
     - name: BACKEND_ARTIFACT
       path:
-      - ./fullstack-demo/backend/target
+      - ./fullstack-demo/backend/target/demo-backend-0.0.1-SNAPSHOT.jar
       type: .tar.gz
     caches:
     - "~/.m2"
@@ -31,11 +31,11 @@ stages:
     displayName: 前端 Node.js 构建
     nodeVersion: 14.16.0
     commands:
-    - "# 安装 Node.js 20.20.2，装到 /tmp 避免污染仓库"
-    - curl -fsSL https://cdn.npmmirror.com/binaries/node/v20.20.2/node-v20.20.2-linux-x64.tar.gz
-      -o /tmp/node.tar.gz || wget -qO /tmp/node.tar.gz https://nodejs.org/dist/v20.20.2/node-v20.20.2-linux-x64.tar.gz
-    - mkdir -p /tmp/node20 && tar -xzf /tmp/node.tar.gz -C /tmp/node20 --strip-components=1
-    - export PATH=/tmp/node20/bin:$PATH
+    - "# 复用缓存中的 Node.js 20.20.2，未命中时再下载（避免每次重复拉取 47MB）"
+    - mkdir -p "$HOME/.cache/node20"
+    - '[ -x "$HOME/.cache/node20/bin/node" ] || (curl -fsSL https://cdn.npmmirror.com/binaries/node/v20.20.2/node-v20.20.2-linux-x64.tar.gz -o /tmp/node.tar.gz || wget -qO /tmp/node.tar.gz https://nodejs.org/dist/v20.20.2/node-v20.20.2-linux-x64.tar.gz)'
+    - '[ -x "$HOME/.cache/node20/bin/node" ] || tar -xzf /tmp/node.tar.gz -C "$HOME/.cache/node20" --strip-components=1'
+    - export PATH="$HOME/.cache/node20/bin:$PATH"
     - node -v && npm -v
     - "# 启用 pnpm 10.13.1"
     - corepack enable && corepack prepare pnpm@10.13.1 --activate
@@ -51,6 +51,7 @@ stages:
       - ./fullstack-demo/frontend/dist
       type: .tar.gz
     caches:
+    - "~/.cache/node20"
     - "~/.npm"
     - "~/.local/share/pnpm/store"
     notify: []
@@ -58,7 +59,7 @@ stages:
       retry: "0"
 - name: 并行测试
   displayName: 并行测试
-  strategy: naturally
+  strategy: fast
   trigger: auto
   executor: []
   steps:
@@ -80,11 +81,11 @@ stages:
     displayName: 前端 Node.js 单测
     nodeVersion: 14.16.0
     commands:
-    - "# 安装 Node.js 20.20.2，装到 /tmp 避免污染仓库"
-    - curl -fsSL https://cdn.npmmirror.com/binaries/node/v20.20.2/node-v20.20.2-linux-x64.tar.gz
-      -o /tmp/node.tar.gz || wget -qO /tmp/node.tar.gz https://nodejs.org/dist/v20.20.2/node-v20.20.2-linux-x64.tar.gz
-    - mkdir -p /tmp/node20 && tar -xzf /tmp/node.tar.gz -C /tmp/node20 --strip-components=1
-    - export PATH=/tmp/node20/bin:$PATH
+    - "# 复用缓存中的 Node.js 20.20.2，未命中时再下载（避免每次重复拉取 47MB）"
+    - mkdir -p "$HOME/.cache/node20"
+    - '[ -x "$HOME/.cache/node20/bin/node" ] || (curl -fsSL https://cdn.npmmirror.com/binaries/node/v20.20.2/node-v20.20.2-linux-x64.tar.gz -o /tmp/node.tar.gz || wget -qO /tmp/node.tar.gz https://nodejs.org/dist/v20.20.2/node-v20.20.2-linux-x64.tar.gz)'
+    - '[ -x "$HOME/.cache/node20/bin/node" ] || tar -xzf /tmp/node.tar.gz -C "$HOME/.cache/node20" --strip-components=1'
+    - export PATH="$HOME/.cache/node20/bin:$PATH"
     - node -v && npm -v
     - "# 启用 pnpm 10.13.1"
     - corepack enable && corepack prepare pnpm@10.13.1 --activate
@@ -95,6 +96,7 @@ stages:
     - pnpm install --frozen-lockfile
     - pnpm run test:coverage
     caches:
+    - "~/.cache/node20"
     - "~/.npm"
     - "~/.local/share/pnpm/store"
     notify: []
@@ -126,10 +128,11 @@ stages:
     displayName: 前端合规扫描
     nodeVersion: 14.16.0
     commands:
-    - curl -fsSL https://cdn.npmmirror.com/binaries/node/v20.20.2/node-v20.20.2-linux-x64.tar.gz
-      -o /tmp/node.tar.gz || wget -qO /tmp/node.tar.gz https://nodejs.org/dist/v20.20.2/node-v20.20.2-linux-x64.tar.gz
-    - mkdir -p /tmp/node20 && tar -xzf /tmp/node.tar.gz -C /tmp/node20 --strip-components=1
-    - export PATH=/tmp/node20/bin:$PATH
+    - "# 复用缓存中的 Node.js 20.20.2，未命中时再下载"
+    - mkdir -p "$HOME/.cache/node20"
+    - '[ -x "$HOME/.cache/node20/bin/node" ] || (curl -fsSL https://cdn.npmmirror.com/binaries/node/v20.20.2/node-v20.20.2-linux-x64.tar.gz -o /tmp/node.tar.gz || wget -qO /tmp/node.tar.gz https://nodejs.org/dist/v20.20.2/node-v20.20.2-linux-x64.tar.gz)'
+    - '[ -x "$HOME/.cache/node20/bin/node" ] || tar -xzf /tmp/node.tar.gz -C "$HOME/.cache/node20" --strip-components=1'
+    - export PATH="$HOME/.cache/node20/bin:$PATH"
     - corepack enable && corepack prepare pnpm@10.13.1 --activate
     - npm config set registry https://registry.npmmirror.com
     - cd ./fullstack-demo/frontend
@@ -137,6 +140,7 @@ stages:
     - cd ../..
     - bash scripts/compliance-scan.sh frontend
     caches:
+    - "~/.cache/node20"
     - "~/.npm"
     - "~/.local/share/pnpm/store"
     notify: []
@@ -144,7 +148,7 @@ stages:
       retry: "0"
 - name: 上传制品
   displayName: 上传制品
-  strategy: naturally
+  strategy: fast
   trigger: auto
   executor: []
   steps:
@@ -160,7 +164,7 @@ stages:
     artifactName: demo-frontend
 - name: 发布
   displayName: 发布
-  strategy: naturally
+  strategy: fast
   trigger: auto
   executor: []
   steps:
@@ -170,19 +174,7 @@ stages:
     dependArtifact: demo-backend
     version: 1.0.0.0
     autoIncrement: true
-    notify:
-    - type: feishu
-      certificate: Jenkins-failed
-      events:
-      - fail
-      content:
-      - pipeline
-      - stage
-      - task
-      - trigger
-      - operator
-      - detail
-      custom: ""
+    notify: []
     strategy:
       retry: "3"
       timeout: 5
@@ -192,23 +184,24 @@ stages:
     dependArtifact: demo-frontend
     version: 1.0.0.0
     autoIncrement: true
-    notify:
-    - type: feishu
-      certificate: Jenkins-failed
-      events:
-      - fail
-      content:
-      - pipeline
-      - stage
-      - task
-      - trigger
-      - operator
-      - detail
-      custom: ""
+    notify: []
     strategy:
       retry: "3"
       timeout: 5
     dependsOn: release_backend_artifact
 triggers:
   trigger: manual
-notify: []
+# 流水线级失败通知：覆盖构建/测试/合规扫描/上传制品/发布全部阶段
+notify:
+- type: feishu
+  certificate: Jenkins-failed
+  events:
+  - fail
+  content:
+  - pipeline
+  - stage
+  - task
+  - trigger
+  - operator
+  - detail
+  custom: ""
