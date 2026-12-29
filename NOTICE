@@ -1,0 +1,11 @@
+NOTICE
+
+This product is licensed under the Apache License, Version 2.0.
+
+Copyright holders: the project contributors.
+
+Third-party dependencies and their licenses are enumerated in the
+compliance scan output generated during CI (compliance/license-inventory.md).
+
+The distribution does not include requirement documents, design documents,
+or test case specifications.
