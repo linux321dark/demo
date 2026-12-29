@@ -1,16 +1,16 @@
 # Gitee Go 流水线：全栈 Demo 并行构建（CI 第 1 步）
 # 版本基线
-# 触发：每天 18:00 定时执行
+# 触发：调试阶段暂不自动触发，仅支持手动执行；恢复定时后取消下方 triggers 注释
 # 产物：后端 jar 与前端 dist 上传至 Gitee 默认制品库 default
 version: '1.0'
 name: fullstack-demo-ci-build
 displayName: 全栈 Demo - 并行构建
 
-triggers:
-  trigger: auto
-  schedule:
-    # 格式：分 时 日 月 周(1=周日)，每天 18:00 触发
-    - cron: '0 18 * * ?'
+# triggers:
+#   trigger: auto
+#   schedule:
+#     # 格式：分 时 日 月 周(1=周日)，每天 18:00 触发
+#     - cron: '0 18 * * ?'
 
 stages:
   # 阶段 1：后端与前端并行构建
