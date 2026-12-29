@@ -14,7 +14,12 @@
 - React 18
 - Vite 5
 - Axios
+- pnpm 10.13.1
 - 现代 CSS
+
+# 版本基线
+- JDK 17 / Maven 3.8.8（通过项目自带的 `mvnw` wrapper 锁定）
+- Node.js 20.20.2 / pnpm 10.13.1（`package.json` 中 `engines.node=20.x`、`packageManager=pnpm@10.13.1`）
 
 ## 项目结构
 
@@ -33,7 +38,9 @@ fullstack-demo/
 │   │       │       └── config/
 │   │       └── resources/
 │   │           └── application.properties
-│   └── pom.xml
+│   ├── pom.xml
+│   ├── mvnw / mvnw.cmd
+│   └── .mvn/wrapper/maven-wrapper.properties
 ├── frontend/         # React 前端
 │   ├── src/
 │   │   ├── App.jsx
@@ -42,6 +49,7 @@ fullstack-demo/
 │   │   └── index.css
 │   ├── index.html
 │   ├── package.json
+│   ├── pnpm-lock.yaml
 │   └── vite.config.js
 └── README.md
 ```
@@ -50,15 +58,15 @@ fullstack-demo/
 
 ### 前置要求
 - Java 17+
-- Maven 3.6+
-- Node.js 18+
-- npm 9+
+- Maven 3.8.8（项目自带 `mvnw` wrapper，无需单独安装 Maven）
+- Node.js 20.20.2
+- pnpm 10.13.1（推荐通过 `corepack enable && corepack prepare pnpm@10.13.1 --activate` 启用）
 
 ### 启动后端
 
 ```bash
 cd backend
-mvn spring-boot:run
+./mvnw spring-boot:run    # Windows: mvnw.cmd spring-boot:run
 ```
 
 后端将在 http://localhost:8080 启动
@@ -67,8 +75,8 @@ mvn spring-boot:run
 
 ```bash
 cd frontend
-npm install
-npm run dev
+pnpm install
+pnpm run dev
 ```
 
 前端将在 http://localhost:3000 启动
@@ -128,14 +136,15 @@ curl -X POST http://localhost:8080/api/users \
 ### 后端
 ```bash
 cd backend
-mvn clean package
+./mvnw clean package    # Windows: mvnw.cmd clean package
 java -jar target/demo-backend-0.0.1-SNAPSHOT.jar
 ```
 
 ### 前端
 ```bash
 cd frontend
-npm run build
+pnpm install --frozen-lockfile
+pnpm run build
 # 构建产物在 dist/ 目录
 ```
 

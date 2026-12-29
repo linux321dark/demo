@@ -1,4 +1,5 @@
 # Gitee Go 流水线：全栈 Demo 并行构建（CI 第 1 步）
+# 版本基线
 # 触发：每天 18:00 定时执行
 # 产物：后端 jar 与前端 dist 上传至 Gitee 默认制品库 default
 version: '1.0'
@@ -22,11 +23,12 @@ stages:
       - step: build@maven
         name: build_backend
         displayName: 后端 Maven 构建
+        # 插件仅提供 JDK 17 基础容器；实际构建用项目自带 mvnw 锁定 Maven 3.8.8
         jdkVersion: '17'
         mavenVersion: 3.6.3
         commands:
           - cd ./fullstack-demo/backend
-          - mvn -B clean package -Dmaven.test.skip=true
+          - ./mvnw -B clean package -Dmaven.test.skip=true
         artifacts:
           - name: BACKEND_ARTIFACT
             path:
@@ -40,25 +42,29 @@ stages:
       - step: build@nodejs
         name: build_frontend
         displayName: 前端 Node.js 构建
-        # 插件仅用于提供基础容器，18.20.4 不在 supernode 目录中，Node 20 在 commands 中手动安装
+        # 插件仅提供基础容器；Node 20.20.2 在 commands 中手动安装
         nodeVersion: 14.16.0
         commands:
-          - '# 手动安装 Node.js 20 LTS（Vite 5 需要 Node 18+），装到 /tmp 避免污染仓库目录'
-          - curl -fsSL https://cdn.npmmirror.com/binaries/node/v20.18.1/node-v20.18.1-linux-x64.tar.gz -o /tmp/node.tar.gz || wget -qO /tmp/node.tar.gz https://nodejs.org/dist/v20.18.1/node-v20.18.1-linux-x64.tar.gz
+          - '# 安装 Node.js 20.20.2，装到 /tmp 避免污染仓库'
+          - curl -fsSL https://cdn.npmmirror.com/binaries/node/v20.20.2/node-v20.20.2-linux-x64.tar.gz -o /tmp/node.tar.gz || wget -qO /tmp/node.tar.gz https://nodejs.org/dist/v20.20.2/node-v20.20.2-linux-x64.tar.gz
           - mkdir -p /tmp/node20 && tar -xzf /tmp/node.tar.gz -C /tmp/node20 --strip-components=1
           - export PATH=/tmp/node20/bin:$PATH
           - node -v && npm -v
-          - '# 设置 NPM 镜像，提升依赖安装速度'
+          - '# 启用 pnpm 10.13.1'
+          - corepack enable && corepack prepare pnpm@10.13.1 --activate
+          - pnpm -v
+          - '# 设置公网 NPM 镜像，提升依赖安装速度'
           - npm config set registry https://registry.npmmirror.com
           - cd ./fullstack-demo/frontend
-          - npm ci
-          - npm run build
+          - pnpm install --frozen-lockfile
+          - pnpm run build
         artifacts:
           - name: FRONTEND_ARTIFACT
             path:
               - ./fullstack-demo/frontend/dist
         caches:
           - ~/.npm
+          - ~/.local/share/pnpm/store
         notify: []
         strategy:
           retry: '0'

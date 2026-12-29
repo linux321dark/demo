@@ -1,0 +1,91 @@
+# Gitee Go 流水线：全栈 Demo 并行构建（CI 第 1 步）
+# 版本基线
+# 触发：每天 18:00 定时执行
+# 产物：后端 jar 与前端 dist 上传至 Gitee 默认制品库 default
+version: '1.0'
+name: fullstack-demo-ci-build
+displayName: 全栈 Demo - 并行构建
+
+triggers:
+  trigger: auto
+  schedule:
+    # 格式：分 时 日 月 周(1=周日)，每天 18:00 触发
+    - cron: '0 18 * * ?'
+
+stages:
+  # 阶段 1：后端与前端并行构建
+  - name: build
+    displayName: 并行构建
+    strategy: naturally
+    trigger: auto
+    executor: []
+    steps:
+      - step: build@maven
+        name: build_backend
+        displayName: 后端 Maven 构建
+        # 插件仅提供 JDK 17 基础容器；实际构建用项目自带 mvnw 锁定 Maven 3.8.8
+        jdkVersion: '17'
+        mavenVersion: 3.6.3
+        commands:
+          - cd ./fullstack-demo/backend
+          - ./mvnw -B clean package -Dmaven.test.skip=true
+        artifacts:
+          - name: BACKEND_ARTIFACT
+            path:
+              - ./fullstack-demo/backend/target
+        caches:
+          - ~/.m2
+        notify: []
+        strategy:
+          retry: '0'
+
+      - step: build@nodejs
+        name: build_frontend
+        displayName: 前端 Node.js 构建
+        # 插件仅提供基础容器；Node 20.20.2 在 commands 中手动安装
+        nodeVersion: 14.16.0
+        commands:
+          - '# 安装 Node.js 20.20.2，装到 /tmp 避免污染仓库'
+          - curl -fsSL https://cdn.npmmirror.com/binaries/node/v20.20.2/node-v20.20.2-linux-x64.tar.gz -o /tmp/node.tar.gz || wget -qO /tmp/node.tar.gz https://nodejs.org/dist/v20.20.2/node-v20.20.2-linux-x64.tar.gz
+          - mkdir -p /tmp/node20 && tar -xzf /tmp/node.tar.gz -C /tmp/node20 --strip-components=1
+          - export PATH=/tmp/node20/bin:$PATH
+          - node -v && npm -v
+          - '# 启用 pnpm 10.13.1'
+          - corepack enable && corepack prepare pnpm@10.13.1 --activate
+          - pnpm -v
+          - '# 设置公网 NPM 镜像，提升依赖安装速度'
+          - npm config set registry https://registry.npmmirror.com
+          - cd ./fullstack-demo/frontend
+          - pnpm install --frozen-lockfile
+          - pnpm run build
+        artifacts:
+          - name: FRONTEND_ARTIFACT
+            path:
+              - ./fullstack-demo/frontend/dist
+        caches:
+          - ~/.npm
+          - ~/.local/share/pnpm/store
+        notify: []
+        strategy:
+          retry: '0'
+
+  # 阶段 2：将暂存构建产物上传至 Gitee 制品库，供后续测试/扫描/发布阶段使用
+  - name: upload_artifacts
+    displayName: 上传制品
+    strategy: naturally
+    trigger: auto
+    executor: []
+    steps:
+      - step: publish@general_artifacts
+        name: upload_backend_artifact
+        displayName: 上传后端制品
+        dependArtifact: BACKEND_ARTIFACT
+        artifactRepository: default
+        artifactName: demo-backend
+
+      - step: publish@general_artifacts
+        name: upload_frontend_artifact
+        displayName: 上传前端制品
+        dependArtifact: FRONTEND_ARTIFACT
+        artifactRepository: default
+        artifactName: demo-frontend
