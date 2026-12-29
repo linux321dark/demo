@@ -1,0 +1,73 @@
+# Gitee Go 流水线：全栈 Demo 并行构建（CI 第 1 步）
+# 产物：后端 jar 与前端 dist 上传至 Gitee 默认制品库 default
+version: '1.0'
+name: fullstack-demo-ci-build
+displayName: 全栈 Demo - 并行构建
+
+
+stages:
+  # 阶段 1：后端与前端并行构建
+  - name: build
+    displayName: 并行构建
+    strategy: naturally
+    trigger: auto
+    executor: []
+    steps:
+      - step: build@maven
+        name: build_backend
+        displayName: 后端 Maven 构建
+        jdkVersion: '17'
+        mavenVersion: 3.6.3
+        commands:
+          - cd ./fullstack-demo/backend
+          - mvn -B clean package -Dmaven.test.skip=true
+        artifacts:
+          - name: BACKEND_ARTIFACT
+            path:
+              - ./fullstack-demo/backend/target
+        caches:
+          - ~/.m2
+        notify: []
+        strategy:
+          retry: '0'
+
+      - step: build@nodejs
+        name: build_frontend
+        displayName: 前端 Node.js 构建
+        nodeVersion: 18.20.4
+        commands:
+          - '# 设置 NPM 镜像，提升依赖安装速度'
+          - npm config set registry https://registry.npmmirror.com
+          - cd ./fullstack-demo/frontend
+          - npm ci
+          - npm run build
+        artifacts:
+          - name: FRONTEND_ARTIFACT
+            path:
+              - ./fullstack-demo/frontend/dist
+        caches:
+          - ~/.npm
+        notify: []
+        strategy:
+          retry: '0'
+
+  # 阶段 2：将暂存构建产物上传至 Gitee 制品库，供后续测试/扫描/发布阶段使用
+  - name: upload_artifacts
+    displayName: 上传制品
+    strategy: naturally
+    trigger: auto
+    executor: []
+    steps:
+      - step: publish@general_artifacts
+        name: upload_backend_artifact
+        displayName: 上传后端制品
+        dependArtifact: BACKEND_ARTIFACT
+        artifactRepository: default
+        artifactName: demo-backend
+
+      - step: publish@general_artifacts
+        name: upload_frontend_artifact
+        displayName: 上传前端制品
+        dependArtifact: FRONTEND_ARTIFACT
+        artifactRepository: default
+        artifactName: demo-frontend
