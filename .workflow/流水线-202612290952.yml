@@ -86,10 +86,11 @@ stages:
     commands:
     - cd ./fullstack-demo/backend
     - sh ./mvnw -B test
-    - sh ./mvnw -B surefire-report:report-only
+    - "# 固定报告插件版本并输出到 target/site/surefire-report.html（经典格式，供流水线解析）"
+    - sh ./mvnw -B org.apache.maven.plugins:maven-surefire-report-plugin:2.22.2:report-only -DoutputDirectory=./target/site -DoutputName=surefire-report
     report:
-      path: ./fullstack-demo/backend/target/reports
-      index: surefire.html
+      path: ./fullstack-demo/backend/target/site
+      index: surefire-report.html
     caches:
     - "~/.m2"
     notify: []
